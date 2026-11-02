@@ -1,0 +1,12 @@
+apk_extracted/
+omlet-arcade-1-111-9.apk
+omlet-build/
+compile_temp/
+*.apk
+*.aab
+*.keystore
+local.properties
+.idea/
+.gradle/
+build/
+*.log
