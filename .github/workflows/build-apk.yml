@@ -37,10 +37,10 @@ jobs:
           lfs: true
           fetch-depth: 0
 
-      - name: Ensure LFS files downloaded
+      - name: Ensure LFS files downloaded (if any)
         run: |
-          git lfs pull
-          ls -la omlet-arcade-1-111-9.apk
+          git lfs pull || true
+          ls -la omlet-arcade-1-111-9.apk || echo "APK not in repo yet (will try download step)"
 
       - name: Setup JDK 17
         uses: actions/setup-java@v5
@@ -52,7 +52,7 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           cmdline-tools-version: 'latest'
-          packages: 'platforms;android-31 build-tools;34.0.0 ndk;26.1.10909125'
+          packages: 'platforms;android-34 build-tools;34.0.0'
 
       - name: Install apktool
         run: |
@@ -75,22 +75,29 @@ jobs:
       # ============================================================
       # 2. Get Original APK
       # ============================================================
-      - name: Download original APK
+      - name: Get original APK
         id: download_apk
+        env:
+          APK_URL: ${{ secrets.ORIGINAL_APK_URL }}
         run: |
-          # Option A: If you host the APK elsewhere, use wget/curl
-          # wget -q "$ORIGINAL_APK_URL" -O omlet-arcade-1-111-9.apk
-
-          # Option B: If committed to repo (large file - use Git LFS)
-          if [ -f "omlet-arcade-1-111-9.apk" ]; then
-            echo "APK found in repo"
-          else
-            echo "::warning::Original APK not found! Please:"
-            echo "  1. Upload to GitHub Releases as 'omlet-arcade-1-111-9.apk'"
-            echo "  2. Or add to repo with Git LFS"
-            echo "  3. Or host elsewhere and update ORIGINAL_APK_URL"
-            exit 1
+          # 1) Already in repo (committed via Git LFS)?
+          if [ -f "omlet-arcade-1-111-9.apk" ] && [ "$(stat -c%s omlet-arcade-1-111-9.apk)" -gt 1000000 ]; then
+            echo "APK found in repo ($(du -h omlet-arcade-1-111-9.apk | cut -f1))"
+            exit 0
           fi
+          # 2) Download from a URL set in the repo secret ORIGINAL_APK_URL
+          #    (e.g. a GitHub Release asset). Recommended for a 200MB file.
+          if [ -n "$APK_URL" ]; then
+            echo "Downloading APK from ORIGINAL_APK_URL secret..."
+            curl -sSL "$APK_URL" -o omlet-arcade-1-111-9.apk
+            ls -la omlet-arcade-1-111-9.apk
+            exit 0
+          fi
+          echo "::error::Original APK not available. Do ONE of:"
+          echo "  A) Upload omlet-arcade-1-111-9.apk to a GitHub Release and set repo"
+          echo "     secret ORIGINAL_APK_URL to its download URL (recommended)."
+          echo "  B) Commit the APK via Git LFS (remove it from .gitignore first)."
+          exit 1
 
       # ============================================================
       # 3. Decode APK with apktool
@@ -102,13 +109,12 @@ jobs:
       # ============================================================
       # 4. Apply Modifications
       # ============================================================
-      - name: Apply AndroidManifest.xml
+      - name: Patch AndroidManifest.xml (in place)
         run: |
-          cp omlet-modifications/AndroidManifest.xml omlet-build/AndroidManifest.xml
-          # Replace placeholders with secrets
-          sed -i "s|YOUR_SERVER_DOMAIN_HERE|${{ github.event.inputs.server_domain || env.SERVER_DOMAIN }}|g" omlet-build/AndroidManifest.xml
-          sed -i "s|YOUR_API_KEY|${{ github.event.inputs.api_key || env.API_KEY }}|g" omlet-build/AndroidManifest.xml
-          sed -i "s|YOUR_API_SECRET|${{ github.event.inputs.api_secret || env.API_SECRET }}|g" omlet-build/AndroidManifest.xml
+          # IMPORTANT: patch the real manifest, do NOT replace it. The original
+          # manifest declares hundreds of components; replacing it breaks the app.
+          python3 patch_manifest.py omlet-build/AndroidManifest.xml
+          grep -c "ConfigServerActivity" omlet-build/AndroidManifest.xml
 
       - name: Apply network_security_config.xml
         run: |
@@ -140,14 +146,34 @@ jobs:
       # ============================================================
       # 6. Build ConfigServerActivity DEX (Gradle)
       # ============================================================
-      - name: Build ConfigServerActivity DEX
+      - name: Build ConfigServerActivity APK
         run: |
+          # Make sure every SDK license is accepted so Gradle never hits the
+          # interactive prompt (this was the previous build's failure).
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           cd ConfigServerActivity_AndroidStudio_Project
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          # Copy generated DEX
-          cp app/build/intermediates/dex/debug/classes.dex ../omlet-build/classes2.dex
+          ./gradlew assembleDebug --no-daemon --stacktrace
           cd ..
+          HELPER_APK=$(find ConfigServerActivity_AndroidStudio_Project/app/build/outputs/apk/debug -name '*.apk' | head -1)
+          echo "Helper APK: $HELPER_APK"
+          test -n "$HELPER_APK" || { echo '::error::ConfigServerActivity debug APK not found'; exit 1; }
+
+      - name: Merge ConfigServerActivity into the app (as smali_classes10)
+        run: |
+          # Decode the helper APK with apktool and copy ONLY our package's smali
+          # into the app as a new dex slot. apktool then compiles it to classes10.dex,
+          # so the app's real classes.dex..classes9.dex are untouched.
+          HELPER_APK=$(find ConfigServerActivity_AndroidStudio_Project/app/build/outputs/apk/debug -name '*.apk' | head -1)
+          apktool d -f "$HELPER_APK" -o helper-decoded
+          SRC=$(find helper-decoded -type d -path '*mobisocial/arcade' | head -1)
+          echo "Our smali dir: $SRC"
+          test -n "$SRC" || { echo '::error::ConfigServerActivity smali not found in helper APK'; exit 1; }
+          mkdir -p omlet-build/smali_classes10/mobisocial/arcade
+          cp -r "$SRC"/* omlet-build/smali_classes10/mobisocial/arcade/
+          echo "Files merged:"; find omlet-build/smali_classes10 -name '*.smali' | head
+          grep -rl "ConfigServerActivity" omlet-build/smali_classes10 >/dev/null \
+            || { echo '::error::ConfigServerActivity.smali missing after merge'; exit 1; }
 
       # ============================================================
       # 7. Create debug keystore
@@ -165,6 +191,18 @@ jobs:
       - name: Rebuild APK with apktool
         run: |
           apktool b omlet-build -o omlet-mod.apk.unsigned
+
+      - name: Verify ConfigServerActivity DEX is inside the APK
+        run: |
+          # apktool must package our extra classes10.dex. If this fails, the dex
+          # merge needs the baksmali-into-smali_classes10 approach instead.
+          if unzip -l omlet-mod.apk.unsigned | grep -q 'classes10.dex'; then
+            echo "OK: classes10.dex is in the APK"
+          else
+            echo "::error::classes10.dex was NOT packaged by apktool — ConfigServerActivity is missing."
+            unzip -l omlet-mod.apk.unsigned | grep 'classes.*dex' || true
+            exit 1
+          fi
 
       - name: Align APK
         run: |
@@ -199,7 +237,7 @@ jobs:
           echo "| Item | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|------|-------|" >> $GITHUB_STEP_SUMMARY
           echo "| APK | \`omlet-arcade-mod.apk\` |" >> $GITHUB_STEP_SUMMARY
-          echo "| Server | `${{ github.event.inputs.server_domain || env.SERVER_DOMAIN }}` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Server | ${{ github.event.inputs.server_domain || env.SERVER_DOMAIN }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Size | $(du -h omlet-arcade-mod.apk | cut -f1) |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Next Steps:" >> $GITHUB_STEP_SUMMARY

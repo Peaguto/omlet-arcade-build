@@ -10,3 +10,7 @@ local.properties
 .gradle/
 build/
 *.log
+omlet-decoded/
+omlet-jadx/
+omlet-server/.venv/
+omlet-server/.env
