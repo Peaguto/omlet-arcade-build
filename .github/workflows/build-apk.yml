@@ -166,13 +166,19 @@ jobs:
           # so the app's real classes.dex..classes9.dex are untouched.
           HELPER_APK=$(find ConfigServerActivity_AndroidStudio_Project/app/build/outputs/apk/debug -name '*.apk' | head -1)
           apktool d -f "$HELPER_APK" -o helper-decoded
-          SRC=$(find helper-decoded -type d -path '*mobisocial/arcade' | head -1)
-          echo "Our smali dir: $SRC"
-          test -n "$SRC" || { echo '::error::ConfigServerActivity smali not found in helper APK'; exit 1; }
-          mkdir -p omlet-build/smali_classes10/mobisocial/arcade
-          cp -r "$SRC"/* omlet-build/smali_classes10/mobisocial/arcade/
-          echo "Files merged:"; find omlet-build/smali_classes10 -name '*.smali' | head
-          grep -rl "ConfigServerActivity" omlet-build/smali_classes10 >/dev/null \
+          # Locate ConfigServerActivity.smali itself (the helper may split smali into
+          # several dirs; picking a dir by glob was non-deterministic). From its exact
+          # location, copy the whole 'mobisocial' package tree (class + its synthetic
+          # lambda classes + R/BuildConfig) into the new dex slot.
+          ACT=$(find helper-decoded -type f -name 'ConfigServerActivity.smali' | head -1)
+          echo "Found: $ACT"
+          test -n "$ACT" || { echo '::error::ConfigServerActivity.smali not produced by Gradle build'; exit 1; }
+          SMALI_ROOT=${ACT%/mobisocial/arcade/ConfigServerActivity.smali}
+          echo "Smali root: $SMALI_ROOT"
+          mkdir -p omlet-build/smali_classes10
+          cp -r "$SMALI_ROOT/mobisocial" omlet-build/smali_classes10/
+          echo "Merged smali files:"; find omlet-build/smali_classes10 -name '*.smali'
+          test -f omlet-build/smali_classes10/mobisocial/arcade/ConfigServerActivity.smali \
             || { echo '::error::ConfigServerActivity.smali missing after merge'; exit 1; }
 
       # ============================================================
