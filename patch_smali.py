@@ -49,7 +49,7 @@ def patch_application_class(smali_path):
     new-instance v1, Landroid/content/Intent;
     const-class v2, Lmobisocial/arcade/ConfigServerActivity;
     invoke-direct {v1, p0, v2}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
-    const/high16 v2, 0x1000
+    const/high16 v2, 0x10000000    # FLAG_ACTIVITY_NEW_TASK
     invoke-virtual {v1, v2}, Landroid/content/Intent;->setFlags(I)Landroid/content/Intent;
     invoke-virtual {p0, v1}, Landroid/app/Application;->startActivity(Landroid/content/Intent;)V
 
