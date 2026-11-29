@@ -201,13 +201,14 @@ public class ConfigServerActivity extends AppCompatActivity {
         if (!serverUrl.startsWith("http://") && !serverUrl.startsWith("https://")) {
             serverUrl = "https://" + serverUrl;
         }
+        final String finalUrl = serverUrl;
 
         setTesting(true);
         tvStatus.setText("Testando conexão...");
 
         new Thread(() -> {
             try {
-                java.net.URL url = new java.net.URL(serverUrl + "/api/v1/health");
+                java.net.URL url = new java.net.URL(finalUrl + "/api/v1/health");
                 java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(5000);
