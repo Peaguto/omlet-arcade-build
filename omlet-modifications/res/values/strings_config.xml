@@ -9,7 +9,6 @@
     <string name="config_test_connection">Testar Conexão</string>
     <string name="config_save">Salvar e Continuar</string>
     <string name="config_server_footer">Omlet Arcade Modificado v1.111.9-mod\nServidor pessoal - Apenas para uso próprio</string>
-
-    <!-- App name (override if needed) -->
-    <string name="oma_arcade_name">Omlet Arcade</string>
+    <!-- Nao redefinir strings que ja existem no app (ex.: oma_arcade_name),
+         senao o aapt falha com "Resource entry already defined". -->
 </resources>
