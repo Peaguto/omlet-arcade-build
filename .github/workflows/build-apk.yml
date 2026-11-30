@@ -54,9 +54,16 @@ jobs:
           cmdline-tools-version: 'latest'
           packages: 'platforms;android-34 build-tools;34.0.0'
 
-      - name: Install apktool
+      - name: Install apktool (latest)
         run: |
-          sudo apt-get update && sudo apt-get install -y apktool
+          # The apt package is old (2.7.0) and chokes on aapt2-"obfuscated"
+          # resource names like $avd_show_password__0. Use the latest jar.
+          APKTOOL_VER=2.9.3
+          sudo curl -fsSL -o /usr/local/bin/apktool \
+            https://raw.githubusercontent.com/iBotPeaches/Apktool/v${APKTOOL_VER}/scripts/linux/apktool
+          sudo curl -fsSL -o /usr/local/bin/apktool.jar \
+            https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VER}/apktool_${APKTOOL_VER}.jar
+          sudo chmod +x /usr/local/bin/apktool /usr/local/bin/apktool.jar
           apktool --version
 
       - name: Add build-tools to PATH
