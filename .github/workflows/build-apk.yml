@@ -196,7 +196,10 @@ jobs:
       # ============================================================
       - name: Rebuild APK with apktool
         run: |
-          apktool b omlet-build -o omlet-mod.apk.unsigned
+          # Use aapt2: the app ships animated-vector drawables named like
+          # "$avd_show_password__0.xml"; the legacy aapt rejects '$' in filenames,
+          # aapt2 (from build-tools) accepts them.
+          apktool b omlet-build -o omlet-mod.apk.unsigned --use-aapt2
 
       - name: Verify ConfigServerActivity DEX is inside the APK
         run: |
