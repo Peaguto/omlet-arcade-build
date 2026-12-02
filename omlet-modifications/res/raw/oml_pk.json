@@ -1,0 +1,55 @@
+{
+ "ClusterEndpoints": {
+  "ONE": [
+   "http://CHANGE-ME-SERVER:8000"
+  ],
+  "TWO": [
+   "http://CHANGE-ME-SERVER:8000"
+  ],
+  "THREE": [
+   "http://CHANGE-ME-SERVER:8000"
+  ],
+  "FOUR": [
+   "http://CHANGE-ME-SERVER:8000"
+  ],
+  "FIVE": [
+   "http://CHANGE-ME-SERVER:8000"
+  ],
+  "SIX": [
+   "http://CHANGE-ME-SERVER:8000"
+  ],
+  "SEVEN": [
+   "http://CHANGE-ME-SERVER:8000"
+  ],
+  "EIGHT": [
+   "http://CHANGE-ME-SERVER:8000"
+  ],
+  "NINE": [
+   "http://CHANGE-ME-SERVER:8000"
+  ],
+  "TEN": [
+   "http://CHANGE-ME-SERVER:8000"
+  ]
+ },
+ "ClusterKeys": {
+  "ONE": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU=",
+  "TWO": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU=",
+  "THREE": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU=",
+  "FOUR": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU=",
+  "FIVE": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU=",
+  "SIX": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU=",
+  "SEVEN": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU=",
+  "EIGHT": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU=",
+  "NINE": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU=",
+  "TEN": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU="
+ },
+ "DefaultCluster": "ONE",
+ "IdpEndpoints": [
+  "http://CHANGE-ME-SERVER:8000"
+ ],
+ "IdpKey": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU=",
+ "ReadOnlyEndpoints": [
+  "http://CHANGE-ME-SERVER:8000"
+ ],
+ "ReadOnlyKey": "CRMdglJtgHItVRZRTtphwF/N4vdUjLyH8aVPnWs78jU="
+}

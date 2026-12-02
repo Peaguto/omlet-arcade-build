@@ -139,6 +139,13 @@ jobs:
           mkdir -p omlet-build/res/layout
           cp omlet-modifications/res/layout/activity_config_server.xml omlet-build/res/layout/activity_config_server.xml
 
+      - name: Redirect backend (replace cluster identities oml_pk.json)
+        run: |
+          # This is what actually points the app's longdan client at our server:
+          # it reads res/raw/oml_pk.json for the endpoints + public keys.
+          cp omlet-modifications/res/raw/oml_pk.json omlet-build/res/raw/oml_pk.json
+          echo "oml_pk.json replaced:"; head -c 200 omlet-build/res/raw/oml_pk.json; echo
+
       # ============================================================
       # 5. Apply Smali Patches
       # ============================================================
