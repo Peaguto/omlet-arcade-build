@@ -33,7 +33,7 @@ Verify: `curl http://localhost:8000/api/v1/health`
 ```bash
 # 1. Create a PUBLIC repo at github.com/new named "omlet-arcade-build"
 # 2. Push from local:
-cd /c/Users/user/OneDrive/Documentos/Omlet
+cd omlet-arcade-build
 git init
 git add .
 git commit -m "Omlet Arcade cloud build"
@@ -49,7 +49,7 @@ Go to your repo: **Settings → Secrets and variables → Actions → New reposi
 Add these 3 secrets:
 | Name | Value |
 |------|-------|
-| `SERVER_DOMAIN` | `http://CHANGE-ME-SERVER:8000` |
+| `SERVER_DOMAIN` | `http://192.168.1.100:8000` |
 | `API_KEY` | `omlet-local-key-2024` |
 | `API_SECRET` | `omlet-local-secret-2024` |
 
@@ -72,7 +72,7 @@ Add these 3 secrets:
 ### 6. Configure App on Device
 
 1. Open Omlet Arcade on device
-2. Enter your server URL: `http://CHANGE-ME-SERVER:8000`
+2. Enter your server URL: `http://192.168.1.100:8000`
 3. Enter API Key: `omlet-local-key-2024`
 4. Enter API Secret: `omlet-local-secret-2024`
 4. Tap "Test Connection" → should show success

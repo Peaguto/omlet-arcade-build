@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       server_domain:
-        description: 'Server domain (e.g., http://CHANGE-ME-SERVER:8000)'
+        description: 'Server domain (e.g., http://192.168.1.100:8000)'
         required: true
-        default: 'http://CHANGE-ME-SERVER:8000'
+        default: 'http://192.168.1.100:8000'
       api_key:
         description: 'API Key for server auth'
         required: true
@@ -144,6 +144,8 @@ jobs:
           # This is what actually points the app's longdan client at our server:
           # it reads res/raw/oml_pk.json for the endpoints + public keys.
           cp omlet-modifications/res/raw/oml_pk.json omlet-build/res/raw/oml_pk.json
+          # fill the server address from the workflow input (no IP is hardcoded in the repo)
+          sed -i "s|http://CHANGE-ME-SERVER:8000|${{ github.event.inputs.server_domain }}|g" omlet-build/res/raw/oml_pk.json
           echo "oml_pk.json replaced:"; head -c 200 omlet-build/res/raw/oml_pk.json; echo
 
       # ============================================================
